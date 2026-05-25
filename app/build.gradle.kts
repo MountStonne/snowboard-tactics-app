@@ -76,6 +76,20 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+
+    // Name the release APK "snowboard_tactics.apk" so the GitHub Release
+    // attachment has a friendly name out of the box (default is
+    // "app-release.apk"). Debug builds keep their default name. This uses the
+    // legacy applicationVariants API because the public androidComponents
+    // outputs API doesn't expose outputFileName.
+    applicationVariants.all {
+        if (buildType.name == "release") {
+            outputs.all {
+                (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl)
+                    .outputFileName = "snowboard_tactics.apk"
+            }
+        }
+    }
 }
 
 dependencies {
