@@ -1,0 +1,33 @@
+# Android / Gradle build outputs
+build/
+**/build/
+.gradle/
+.gradle
+captures/
+.externalNativeBuild
+.cxx
+
+# IDE
+*.iml
+.idea/
+.DS_Store
+
+# Local config (machine-specific paths, secrets)
+local.properties
+
+# Release artifacts (we publish APKs via GitHub Releases, not in the repo)
+*.apk
+*.aab
+
+# Signing — NEVER commit these
+*.jks
+*.keystore
+keystore.properties
+
+# Claude Code per-machine settings (machine-specific paths, permissions)
+.claude/settings.local.json
+
+# Source assets (Excel, raw + encoded MP4s) — too big & private for the repo.
+# These live locally; the app pulls finished videos from GitHub Releases on
+# the snowboard-tactics-videos repo instead.
+data-source/

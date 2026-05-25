@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    PlayerView with surface_type="texture_view".
+
+    Why TextureView instead of the default SurfaceView:
+    SurfaceView lives on its own composited layer outside the view hierarchy, so it
+    doesn't participate in Compose's exit animations — when navigating back, the
+    rest of the screen fades out smoothly but the SurfaceView lingers for ~500ms
+    until the composable is fully removed. TextureView is drawn inside the view
+    tree and fades/transforms with everything else.
+
+    Trade-offs we accept:
+      - Slightly higher GPU memory (~10-20 MB for one 1080p frame buffer).
+      - Marginally more CPU for the view-system compositing path.
+    Both are fine for short tactic clips on a modern phone.
+-->
+<androidx.media3.ui.PlayerView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    app:surface_type="texture_view"
+    app:use_controller="false"
+    app:show_buffering="when_playing" />
