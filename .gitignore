@@ -3,6 +3,7 @@ build/
 **/build/
 .gradle/
 .gradle
+.kotlin/
 captures/
 .externalNativeBuild
 .cxx

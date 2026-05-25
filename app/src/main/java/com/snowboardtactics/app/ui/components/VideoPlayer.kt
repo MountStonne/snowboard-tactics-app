@@ -1,5 +1,7 @@
 package com.snowboardtactics.app.ui.components
 
+import android.os.Handler
+import android.os.Looper
 import android.view.LayoutInflater
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -43,7 +45,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -67,7 +68,6 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
@@ -105,7 +106,14 @@ private const val CONTROLS_AUTO_HIDE_MS = 2000L
 // to 10 only on app restart.
 private val SHARED_FRAMES_PER_STEP = mutableIntStateOf(10)
 
-@OptIn(UnstableApi::class, ExperimentalMaterial3Api::class)
+// Media3 marks several APIs we rely on (DefaultLoadControl.setBackBuffer,
+// SeekParameters.EXACT, DefaultMediaSourceFactory, PlayerView's surface_type
+// XML attr, etc.) with @UnstableApi, which is an Android `@RequiresOptIn`
+// annotation — distinct from Kotlin's @RequiresOptIn. Kotlin's @OptIn doesn't
+// satisfy it; we need androidx.annotation.OptIn instead. The Material3 Slider
+// experimental API still goes through Kotlin's @OptIn.
+@androidx.annotation.OptIn(UnstableApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VideoPlayer(
     tacticId: String,
@@ -213,7 +221,18 @@ fun VideoPlayer(
             savedPosition = exoPlayer.currentPosition
             savedSpeed = exoPlayer.playbackParameters.speed
             exoPlayer.removeListener(listener)
-            exoPlayer.release()
+            // exoPlayer.release() tears down hardware video/audio decoders and
+            // can block the main thread for 500-800ms on Samsung devices.
+            // If we call it synchronously here, the user's next tap (e.g. the
+            // hamburger right after pressing back) lands during that block —
+            // touch events get queued but Compose can't dispatch them, and
+            // the whole UI freezes until the block ends. By deferring release
+            // to the next message-queue cycle, we let the navigation animation
+            // and recomposition finish first, and the next tap is processed
+            // against the freshly-restored list screen normally.
+            val player = exoPlayer
+            player.stop()
+            Handler(Looper.getMainLooper()).post { player.release() }
         }
     }
 

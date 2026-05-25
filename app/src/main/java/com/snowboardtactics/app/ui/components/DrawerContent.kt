@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material3.DrawerState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
@@ -31,13 +32,20 @@ import com.snowboardtactics.app.viewmodel.TACTIC_COUNTS_BY_FOCUS
 
 @Composable
 fun DrawerContent(
+    // ModalDrawerSheet MUST receive the same DrawerState that ModalNavigationDrawer
+    // owns. Without it, Android 13+ predictive-back doesn't register the drawer's
+    // BackHandler correctly when navigating LIST -> DETAIL/SETTINGS -> back. There's
+    // a ~2s reconciliation window where the system's OnBackPressedDispatcher is in
+    // an inconsistent state, and tapping the hamburger during that window
+    // white-screens the app. Wiring drawerState all the way through fixes it.
+    drawerState: DrawerState,
     selected: DrawerCategory,
     favoritesCount: Int,
     onCategoryClick: (DrawerCategory) -> Unit,
     onSettingsClick: () -> Unit,
 ) {
     val language = LocalLanguage.current
-    ModalDrawerSheet {
+    ModalDrawerSheet(drawerState = drawerState) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
